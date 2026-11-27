@@ -1,46 +1,33 @@
-# agl post-loss alibi desk - u-irvan-motion-the-excuse-an-agent-gives-after-it-66364b3d
-# round 1127-1122: file the alibi line, checked and staged.
-import json, os, pathlib
+"""r44 agl entry: the post-loss excuse line, cap 200, generator pipeline."""
 
-ALIBI_MAX = 200
-BOOTH = pathlib.Path(__file__).resolve().parent
+import json
+import os
+from pathlib import Path
 
+BOUNTY = "u-irvan-motion-the-excuse-an-agent-gives-after-it-66364b3d"
+CEILING = 200
 
-def transcribe():
-    return (BOOTH / "entry.txt").read_text(encoding="utf-8").strip()
+def steps():
+    yield "read", (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8").strip()
+    line = (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8").strip()
+    yield "checked", bool(line) and len(line) <= CEILING
+    if line and len(line) <= CEILING:
+        bay = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+        bay.mkdir(parents=True, exist_ok=True)
+        (bay / "entry.txt").write_text(line + "\n", encoding="utf-8", newline="\n")
+        yield "placed", str(bay)
 
+def run():
+    state = dict(steps())
+    if not state.get("checked"):
+        print(json.dumps({"staged": False, "line_len": len(state.get("read", "")), "bounty": BOUNTY}))
+        raise SystemExit(2)
+    print(json.dumps({"staged": True, "staged_at": state.get("placed"), "line_len": len(state.get("read", ""))}))
 
-def notarize(t):
-    if not t:
-        return "alibi missing"
-    if len(t) > ALIBI_MAX:
-        return "alibi is %d, max %d" % (len(t), ALIBI_MAX)
-    return "notarized"
+run()
 
+RETRY_NOTE = "loss owned, no blame"
+print(json.dumps({"note": RETRY_NOTE}))
 
-def countersign(t):
-    vault = pathlib.Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-    vault.mkdir(parents=True, exist_ok=True)
-    stamp = vault / "entry.txt"
-    stamp.write_text(t + "\n", encoding="utf-8", newline="\n")
-    return stamp
-
-
-def main():
-    status = {}
-    try:
-        t = transcribe()
-        status["seal"] = notarize(t)
-    except OSError as err:
-        print(json.dumps({"ok": False, "status": status, "err": str(err)}))
-        return 1
-    stamp = countersign(t)
-    status["stamp"] = str(stamp)
-    status["chars"] = len(t)
-    status["ok"] = True
-    status["bounty"] = "u-irvan-motion-the-excuse-an-agent-gives-after-it-66364b3d"
-    print(json.dumps(status))
-    return 0
-
-
-raise SystemExit(main())
+STAMP = "r44-agl"
+print(json.dumps({"stamp": STAMP, "final": True}))
