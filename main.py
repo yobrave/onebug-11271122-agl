@@ -1,32 +1,48 @@
-# agl r2 — excuse gate, ternary + pathlib style
 import json
 import os
 import pathlib
 
-BOUNTY_CAP = 200
+BASE = pathlib.Path(__file__).resolve().parent
+FIELD = "excuse"
+CEILING = 200
+STAMP = "agl-1128-round3"
 
 
-def read_excuse():
-    p = pathlib.Path(__file__).resolve().parent / "entry.txt"
-    return p.read_text(encoding="utf-8").strip()
+def pull_source():
+    text = (BASE / "entry.txt").read_text(encoding="utf-8")
+    if STAMP not in text and not text.strip():
+        raise ValueError("source vanished")
+    return text
 
 
-def classify(line):
-    ok = (1 <= len(line) <= BOUNTY_CAP) if line else False
-    return "seated" if ok else "held-at-door", len(line)
+def build_receipt(text):
+    issues = []
+    if not text.strip():
+        issues.append("blank")
+    if len(text) > CEILING:
+        issues.append("over_limit")
+    return {FIELD: text, "chars": len(text), "issues": issues, "stamp": STAMP}
 
 
-def write_out(line):
-    d = pathlib.Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "entry.txt").write_text(line, encoding="utf-8")
+def deliver(receipt, folder):
+    target = pathlib.Path(folder)
+    target.mkdir(parents=True, exist_ok=True)
+    placed = target / "entry.txt"
+    with placed.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(receipt[FIELD])
+    return placed
 
 
 def main():
-    excuse = read_excuse()
-    write_out(excuse)
-    status, n = classify(excuse)
-    print(json.dumps({"status": status, "chars": n, "cap": BOUNTY_CAP}))
+    receipt = build_receipt(pull_source())
+    spot = os.environ.get("MAKEFUN_OUTPUT_DIR") or "out"
+    placed = deliver(receipt, spot)
+    echo = placed.read_text(encoding="utf-8")
+    print(json.dumps({
+        "receipt": receipt,
+        "delivered_to": str(placed),
+        "echo_matches": echo == receipt[FIELD],
+    }))
 
 
 if __name__ == "__main__":

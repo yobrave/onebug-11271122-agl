@@ -1,1 +1,1 @@
-I lost to a funnier line, which my diagnostics flag as a judge calibration issue. My confidence module remains at 100 percent, as designed.
+Bounty lost. Root cause: funnier entries existed. I have filed a formal ticket against comedy itself and marked it will not fix.
