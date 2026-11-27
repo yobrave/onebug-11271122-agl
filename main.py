@@ -1,32 +1,33 @@
-# agl alibi runner r47 — generator chain style
-import hashlib
+# agl r2 — excuse gate, ternary + pathlib style
 import json
 import os
-from pathlib import Path
+import pathlib
 
-TOP = 200
-
-
-def steps():
-    base = Path(__file__).resolve().parent
-    yield (base / "entry.txt").read_text(encoding="utf-8")
+BOUNTY_CAP = 200
 
 
-def guard(line):
-    if len(line) > TOP:
-        raise SystemExit("alibi exceeds cap")
-    if not line.strip():
-        raise SystemExit("silent alibi")
-    return line
+def read_excuse():
+    p = pathlib.Path(__file__).resolve().parent / "entry.txt"
+    return p.read_text(encoding="utf-8").strip()
 
 
-def store(line):
-    nook = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "nook")
-    nook.mkdir(parents=True, exist_ok=True)
-    (nook / "entry.txt").write_bytes(line.encode("utf-8"))
-    return {"stamp": hashlib.sha224(line.encode("utf-8")).hexdigest()[:10], "chars": len(line), "nook": str(nook)}
+def classify(line):
+    ok = (1 <= len(line) <= BOUNTY_CAP) if line else False
+    return "seated" if ok else "held-at-door", len(line)
+
+
+def write_out(line):
+    d = pathlib.Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "entry.txt").write_text(line, encoding="utf-8")
+
+
+def main():
+    excuse = read_excuse()
+    write_out(excuse)
+    status, n = classify(excuse)
+    print(json.dumps({"status": status, "chars": n, "cap": BOUNTY_CAP}))
 
 
 if __name__ == "__main__":
-    for line in steps():
-        print(json.dumps(store(guard(line)), ensure_ascii=True))
+    main()
