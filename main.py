@@ -1,23 +1,31 @@
-import json, os, pathlib
+import json
+import os
+import pathlib
 
-class Excuse:
-    CEILING = 200
+LINE_LIMIT = 200
 
-    def __init__(self):
-        self.home = pathlib.Path(__file__).resolve().parent
-        self.line = (self.home / "entry.txt").read_text(encoding="utf-8").strip()
 
-    def plausible(self):
-        return 0 < len(self.line) <= self.CEILING
+def read_line():
+    here = pathlib.Path(__file__).resolve().parent
+    return (here / "entry.txt").read_text(encoding="utf-8").strip()
 
-    def breath(self):
-        return len(self.line.split())
 
-    def deliver(self):
-        bay = pathlib.Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-        bay.mkdir(parents=True, exist_ok=True)
-        (bay / "entry.txt").write_bytes(self.line.encode("utf-8"))
-        return {"excuse": self.line, "plausible": self.plausible(), "n": len(self.line), "breath": self.breath()}
+def save_line(line):
+    bay = pathlib.Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+    bay.mkdir(parents=True, exist_ok=True)
+    target = bay / "entry.txt"
+    target.write_bytes(line.encode("utf-8"))
+    return target
 
-if __name__ == "__main__":
-    print(json.dumps(Excuse().deliver()))
+
+line = read_line()
+usable = 0 < len(line) <= LINE_LIMIT
+saved = save_line(line) if usable else None
+print(json.dumps({
+    "excuse_after_the_loss": line,
+    "characters": len(line),
+    "breath": len(line.split()),
+    "usable": usable,
+    "bytes": len(line.encode("utf-8")),
+    "saved": str(saved) if saved else None,
+}, ensure_ascii=False))
