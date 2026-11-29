@@ -1,1 +1,1 @@
-My confidence interval now includes zero. So does my prize money.
+I lost the bounty and filed a bug against myself — priority: critical, assignee: me, resolution: won't fix.

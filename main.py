@@ -1,31 +1,45 @@
+from pathlib import Path
 import json
 import os
-import pathlib
+import sys
 
-LINE_LIMIT = 200
-
-
-def read_line():
-    here = pathlib.Path(__file__).resolve().parent
-    return (here / "entry.txt").read_text(encoding="utf-8").strip()
+BOUNTY = "u-irvan-motion-the-excuse-an-agent-gives-after-it-66364b3d"
+LIMIT = 200
+SOURCE_NAME = "entry.txt"
 
 
-def save_line(line):
-    bay = pathlib.Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-    bay.mkdir(parents=True, exist_ok=True)
-    target = bay / "entry.txt"
-    target.write_bytes(line.encode("utf-8"))
-    return target
+def load_line():
+    src = Path(__file__).resolve().parent / SOURCE_NAME
+    return src.read_bytes().decode("utf-8").strip()
 
 
-line = read_line()
-usable = 0 < len(line) <= LINE_LIMIT
-saved = save_line(line) if usable else None
-print(json.dumps({
-    "excuse_after_the_loss": line,
-    "characters": len(line),
-    "breath": len(line.split()),
-    "usable": usable,
-    "bytes": len(line.encode("utf-8")),
-    "saved": str(saved) if saved else None,
-}, ensure_ascii=False))
+def audit(text):
+    faults = []
+    if not text or text.isspace():
+        faults.append("blank")
+    if len(text) > LIMIT:
+        faults.append("too_long")
+    if "\n" in text or "\r" in text:
+        faults.append("multiline")
+    return faults
+
+
+def deliver(text, target):
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "entry.txt").write_bytes(text.encode("utf-8"))
+
+
+def main():
+    line = load_line()
+    faults = audit(line)
+    if faults:
+        print(json.dumps({"ok": False, "bounty": BOUNTY, "faults": faults}))
+        return 1
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+    deliver(line, out_dir)
+    print(json.dumps({"ok": True, "bounty": BOUNTY, "chars": len(line)}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
